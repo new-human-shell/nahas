@@ -30,6 +30,10 @@ OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
    For pre-Standard C compilers, here is a version that usually works
    (but watch out!): */
 
+#ifdef __STDC__
+#include <stddef.h>
+#endif
+
 #ifndef offsetof
 #define offsetof(type, member) ( (int) & ((type*)0) -> member )
 #endif

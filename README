@@ -3,6 +3,12 @@ combines remarkable power with very clear syntax.
 
 This is version 0.9 (the first beta release), patchlevel 1.
 
+From the repository root, run `make` with GNU Make and a C compiler
+such as GCC or Clang. Start the interpreter with `./src/python`, or
+pass it a script filename. It finds the bundled `lib/` from any working
+directory unless `PYTHONPATH` is set. Run `make check` for the original
+test suite and `make clean` to remove build products.
+
 Python can be used instead of shell, Awk or Perl scripts, to write
 prototypes of real applications, or as an extension language of large
 systems, you name it.  There are built-in modules that interface to

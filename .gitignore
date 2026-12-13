@@ -1,4 +1,6 @@
 *.o
 *.a
+*.d
 python
+/src/python_gen
 *~

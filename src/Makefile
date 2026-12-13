@@ -25,12 +25,8 @@
 # Makefile for Python
 # ===================
 #
-# If you are in a hurry, you can just edit this Makefile to choose the
-# correct settings for SYSV and RANLIB below, and type "make" in this
-# directory.  If you are using a recent version of SunOS (or Ultrix?)
-# you don't even have to edit: the Makefile comes pre-configured for
-# such systems with all configurable options turned off, building the
-# minimal portable version of the Python interpreter.
+# Type "make" to build the portable interpreter with the standard modules.
+# The platform settings below default to a modern POSIX system.
 #
 # If have more time, read the section on configurable options below.
 # It may still be wise to begin building the minimal portable Python,
@@ -44,11 +40,10 @@
 # Operating System Defines (ALWAYS READ THIS)
 # ===========================================
 
-# Uncomment the following line if you are using a System V derivative.
-# This must be used, for instance, on an SGI IRIS.  Don't use it for
-# SunOS.  (This is only needed by posixmodule.c...)
+# Select the directory interface in <dirent.h>. Clear this setting for
+# old BSD systems that provide <sys/dir.h> instead.
 
-#SYSVDEF=	-DSYSV
+SYSVDEF=	-DSYSV
 
 # Choose one of the following two lines depending on whether your system
 # requires the use of 'ranlib' after creating a library, or not.
@@ -66,11 +61,10 @@ RANLIB =	ranlib	# For BSD
 # ====================
 
 # You may want to change DEFPYTHONPATH to reflect where you install the
-# Python module library. The default contains "../lib" so running
-# the interpreter from the source/build directory as distributed will
-# find the library (admittedly a hack).
+# Python module library. The default finds the bundled library from
+# any working directory.
 
-DEFPYTHONPATH= .:/usr/local/lib/python:/ufs/guido/lib/python:../lib
+DEFPYTHONPATH ?= .:$(CURDIR)/../lib
 
 
 # For "Pure" BSD Systems
@@ -350,7 +344,7 @@ CONFIGDEFS=	$(STDW_USE) $(AM_USE) $(AUDIO_USE) $(GL_USE) $(PANEL_USE) \
 CONFIGINCLS=	$(STDW_INCL)
 
 LIBDEPS=	libpython.a $(STDW_LIBDEPS) $(AM_LIBDEPS) \
-		$(GL_LIBDEPS) $(PANEL_LIBSDEP) $(RL_LIBDEPS)
+		$(GL_LIBDEPS) $(PANEL_LIBDEPS) $(RL_LIBDEPS)
 
 # NB: the ordering of items in LIBS is significant!
 LIBS=		libpython.a $(STDW_LIBS) $(AM_LIBS) \
@@ -382,17 +376,19 @@ GENSOURCES=	acceler.c fgetsintr.c grammar1.c \
 # Main Targets
 # ============
 
-python:		libpython.a $(OBJECTS) $(LIBDEPS) Makefile
-		$(CC) $(CFLAGS) $(OBJECTS) $(LIBS) -o python
+.DELETE_ON_ERROR:
+
+python:		$(OBJECTS) $(LIBDEPS) Makefile
+		$(CC) $(CFLAGS) $(LDFLAGS) $(OBJECTS) $(LIBS) $(LDLIBS) -o $@
 
 libpython.a:	$(LIBOBJECTS)
 		-rm -f @lib
-		ar cr @lib $(LIBOBJECTS)
+		$(AR) cr @lib $(LIBOBJECTS)
 		$(RANLIB) @lib
-		mv @lib libpython.a
+		mv @lib $@
 
-python_gen:	$(GENOBJECTS) $(RL_LIBDEPS)
-		$(CC) $(CFLAGS) $(GENOBJECTS) $(RL_LIBS) -o python_gen
+python_gen:	$(GENOBJECTS) $(RL_LIBDEPS) Makefile
+		$(CC) $(CFLAGS) $(LDFLAGS) $(GENOBJECTS) $(RL_LIBS) $(LDLIBS) -o $@
 
 
 # Utility Targets
@@ -432,52 +428,35 @@ HEADERS=	*.h
 tags:		$(SOURCES) $(GENSOURCES) $(HEADERS)
 		$(CTAGS) $(SOURCES) $(GENSOURCES) $(HEADERS)
 
+.PHONY:		clean clobber lint depend
+
 clean::
-		-rm -f *.o core [,#@]*
+		rm -f *.o *.d @lib
 
 clobber::	clean
-		-rm -f python python_gen libpython.a tags
+		rm -f python python_gen libpython.a tags
 
 
 # Build Special Objects
 # =====================
 
-# You may change $(COMPILE) to reflect the default .c.o rule...
+# Old-style function definitions need C89. Integer addition, subtraction
+# and negation check for overflow after computing a signed result.
+LEGACY_CFLAGS = -std=gnu89 -fwrapv -Wno-deprecated-non-prototype
 
-COMPILE=	$(CC) -c $(CFLAGS)
+amoebamodule.o sc_interpr.o sc_errors.o: private MODULEFLAGS = $(AM_INCL)
+config.o:	private MODULEFLAGS = $(CONFIGDEFS) $(CONFIGINCLS)
+fgetsintr.o intrcheck.o: private MODULEFLAGS = $(SIGTYPEDEF)
+panelmodule.o:	private MODULEFLAGS = $(PANEL_INCL)
+posixmodule.o:	private MODULEFLAGS = $(SYSVDEF) $(NOSYMLINKDEF)
+stdwinmodule.o:	private MODULEFLAGS = $(STDW_INCL)
+timemodule.o:	private MODULEFLAGS = $(SIGTYPEDEF) $(BSDTIMEDEF)
+tokenizer.o:	private MODULEFLAGS = $(RL_USE)
 
-amoebamodule.o:	amoebamodule.c
-		$(COMPILE) $(AM_INCL) $*.c
+%.o:		%.c Makefile
+		$(CC) $(CPPFLAGS) $(MODULEFLAGS) $(CFLAGS) $(LEGACY_CFLAGS) -MMD -MP -c $< -o $@
 
-config.o:	config.c Makefile
-		$(COMPILE) $(CONFIGDEFS) $(CONFIGINCLS) $*.c
-
-fgetsintr.o:	fgetsintr.c
-		$(COMPILE) $(SIGTYPEDEF) $*.c
-
-intrcheck.o:	intrcheck.c
-		$(COMPILE) $(SIGTYPEDEF) $*.c
-
-panelmodule.o:	panelmodule.c
-		$(COMPILE) $(PANEL_INCL) $*.c
-
-posixmodule.o:	posixmodule.c
-		$(COMPILE) $(SYSVDEF) $(NOSYMLINKDEF) $*.c
-
-sc_interpr.o:	sc_interpr.c
-		$(COMPILE) $(AM_INCL) $*.c
-
-sc_error.o:	sc_error.c
-		$(COMPILE) $(AM_INCL) $*.c
-
-stdwinmodule.o:	stdwinmodule.c
-		$(COMPILE) $(STDW_INCL) $*.c
-
-timemodule.o:	timemodule.c
-		$(COMPILE) $(SIGTYPEDEF) $(BSDTIMEDEF) $*.c
-
-tokenizer.o:	tokenizer.c
-		$(COMPILE) $(RL_USE) $*.c
+-include $(sort $(LIBOBJECTS:.o=.d) $(OBJECTS:.o=.d) $(GENOBJECTS:.o=.d))
 
 .PRECIOUS:	python libpython.a glmodule.c graminit.c graminit.h
 

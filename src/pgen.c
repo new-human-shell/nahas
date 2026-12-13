@@ -160,6 +160,12 @@ static char REQNFMT[] = "metacompile: less than %d children\n";
 #define REQN(i, count)	/* empty */
 #endif
 
+static void compile_rule PROTO((nfagrammar *, node *));
+static void compile_rhs PROTO((labellist *, nfa *, node *, int *, int *));
+static void compile_alt PROTO((labellist *, nfa *, node *, int *, int *));
+static void compile_item PROTO((labellist *, nfa *, node *, int *, int *));
+static void compile_atom PROTO((labellist *, nfa *, node *, int *, int *));
+
 static nfagrammar *
 metacompile(n)
 	node *n;
@@ -179,7 +185,7 @@ metacompile(n)
 	return gr;
 }
 
-static
+static void
 compile_rule(gr, n)
 	nfagrammar *gr;
 	node *n;
@@ -200,7 +206,7 @@ compile_rule(gr, n)
 	REQ(n, NEWLINE);
 }
 
-static
+static void
 compile_rhs(ll, nf, n, pa, pb)
 	labellist *ll;
 	nfa *nf;
@@ -237,7 +243,7 @@ compile_rhs(ll, nf, n, pa, pb)
 	}
 }
 
-static
+static void
 compile_alt(ll, nf, n, pa, pb)
 	labellist *ll;
 	nfa *nf;
@@ -268,7 +274,7 @@ compile_alt(ll, nf, n, pa, pb)
 	}
 }
 
-static
+static void
 compile_item(ll, nf, n, pa, pb)
 	labellist *ll;
 	nfa *nf;
@@ -309,7 +315,7 @@ compile_item(ll, nf, n, pa, pb)
 	}
 }
 
-static
+static void
 compile_atom(ll, nf, n, pa, pb)
 	labellist *ll;
 	nfa *nf;
@@ -381,7 +387,7 @@ dumpnfa(ll, nf)
 
 /* PART TWO -- CONSTRUCT DFA -- Algorithm 3.1 from [Aho&Ullman 77] */
 
-static int
+static void
 addclosure(ss, nf, istate)
 	bitset ss;
 	nfa *nf;
@@ -420,7 +426,11 @@ typedef struct _ss_dfa {
 	ss_state *sd_state;
 } ss_dfa;
 
-static
+static void printssdfa PROTO((int, ss_state *, int, labellist *, char *));
+static void simplify PROTO((int, ss_state *));
+static void convert PROTO((dfa *, int, ss_state *));
+
+static void
 makedfa(gr, nf, d)
 	nfagrammar *gr;
 	nfa *nf;
@@ -526,7 +536,7 @@ makedfa(gr, nf, d)
 	/* XXX cleanup */
 }
 
-static
+static void
 printssdfa(xx_nstates, xx_state, nbits, ll, msg)
 	int xx_nstates;
 	ss_state *xx_state;
@@ -607,7 +617,7 @@ renamestates(xx_nstates, xx_state, from, to)
 	}
 }
 
-static
+static void
 simplify(xx_nstates, xx_state)
 	int xx_nstates;
 	ss_state *xx_state;
@@ -639,7 +649,7 @@ simplify(xx_nstates, xx_state)
 
 /* Convert the DFA into a grammar that can be used by our parser */
 
-static
+static void
 convert(d, xx_nstates, xx_state)
 	dfa *d;
 	int xx_nstates;

@@ -177,6 +177,7 @@ extern typeobject Typetype; /* The type of type objects */
 #define is_typeobject(op) ((op)->ob_type == &Typetype)
 
 /* Generic operations on objects */
+extern void freeobject PROTO((object *));
 extern void printobject PROTO((object *, FILE *, int));
 extern object * reprobject PROTO((object *));
 extern int cmpobject PROTO((object *, object *));
@@ -192,7 +193,7 @@ extern int setattr PROTO((object *, char *, object *));
 The macros INCREF(op) and DECREF(op) are used to increment or decrement
 reference counts.  DECREF calls the object's deallocator function; for
 objects that don't contain references to other objects or heap memory
-this can be the standard function free().  Both macros can be used
+this can be freeobject().  Both macros can be used
 whereever a void expression is allowed.  The argument shouldn't be a
 NIL pointer.  The macro NEWREF(op) is used only to initialize reference
 counts to 1; it is defined here for convenience.

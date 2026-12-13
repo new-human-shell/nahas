@@ -25,6 +25,7 @@ OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 /* Integer object implementation */
 
 #include "allobjects.h"
+#include <limits.h>
 
 /* Standard Booleans */
 
@@ -133,7 +134,7 @@ static object *
 int_repr(v)
 	intobject *v;
 {
-	char buf[20];
+	char buf[sizeof(long) * CHAR_BIT + 2];
 	sprintf(buf, "%ld", v->ob_ival);
 	return newstringobject(buf);
 }
@@ -189,15 +190,17 @@ int_mul(v, w)
 	register object *w;
 {
 	register long a, b;
-	double x;
 	if (!is_intobject(w)) {
 		err_badarg();
 		return NULL;
 	}
 	a = v->ob_ival;
 	b = ((intobject *)w) -> ob_ival;
-	x = (double)a * (double)b;
-	if (x > 0x7fffffff || x < (double) (long) 0x80000000)
+	/* Divide LONG_MIN only by positive values. */
+	if (a > 0 && (b > LONG_MAX / a || b < LONG_MIN / a))
+		return err_ovf();
+	if (a < 0 && ((b > 0 && a < LONG_MIN / b) ||
+	              (b < 0 && a < LONG_MAX / b)))
 		return err_ovf();
 	return newintobject(a * b);
 }

@@ -65,6 +65,13 @@ newvarobject(tp, size)
 
 #endif
 
+void
+freeobject(op)
+	object *op;
+{
+	DEL(op);
+}
+
 int StopPrint; /* Flag to indicate printing must be stopped */
 
 static int prlevel;

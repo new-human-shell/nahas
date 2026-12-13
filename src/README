@@ -1,11 +1,10 @@
 This directory contains the source for the Python interpreter.
 
-To build the interpreter, edit the Makefile, follow the instructions
-there, and type "make python".
+To build the interpreter, type "make python". The Makefile documents
+the optional platform-specific modules.
 
-To use the interpreter, you must set the environment variable PYTHONPATH
-to point to the directory containing the standard modules.  These are
-distributed as a sister directory called 'lib' of this source directory.
-Try importing the module 'testall' to see if everything works.
+The interpreter defaults to the standard modules in the sister 'lib'
+directory. Set PYTHONPATH to override the module search path.
+Run "make -C .. check" to try the original 'testall' module.
 
 Good Luck!
