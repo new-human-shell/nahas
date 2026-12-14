@@ -19,3 +19,7 @@ test: check
 
 clean:
 	$(MAKE) -C src clobber
+
+
+.PHONY: db
+db: ; @cat -- EDITING.md
